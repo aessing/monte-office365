@@ -1,0 +1,23 @@
+# Nur den Programmumfang und die mitgelieferten Beispiele einchecken.
+# Auftragskopien, Schlüssel, Exporte, Journale und Berichte bleiben lokal.
+*
+!/.gitignore
+!/README.md
+!/ANLEITUNG.md
+!/TECHNIK.md
+!/ABNAHME.md
+!/TESTS.md
+!/Auftrag.Beispiel.psd1
+!/Start.ps1
+!/Teams.ps1
+!/Zuordnung.xlsx
+!/Lib/
+!/Lib/*.ps1
+!/Lib/PortablePfx.cs
+!/Tests/
+!/Tests/*.ps1
+!/Beispiele/
+!/Beispiele/Berechtigungen.xlsx
+!/Beispiele/Konsole.png
+!/Beispiele/Nacharbeit.html
+!/Beispiele/Zielpruefung.html
