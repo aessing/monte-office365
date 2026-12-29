@@ -32,15 +32,14 @@ function Invoke-SP {
     Assert-Condition ($uri.AbsoluteUri.StartsWith($expectedRoot,[StringComparison]::Ordinal)) 'SharePoint-Routenwechsel.'
     $scope="https://$($uri.Host)/.default"
     for($i=0;;$i++){
-        try{$auth=$session.app.AcquireTokenForClient([string[]]@($scope)).ExecuteAsync().GetAwaiter().GetResult()}
+        try{$token=Get-AppToken $scope}
         catch{throw 'Anmeldung: SharePoint-Zertifikat und SharePoint-API-Berechtigung überprüfen.'}
-        Assert-Condition ($auth.TenantId -eq $session.tenant) 'Falscher SharePoint-Tenant.'
         $req=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::new($Method),$uri)
         $res=$null
         try{
             $ui.calls++
             $null=$req.Headers.TryAddWithoutValidation('User-Agent','NONISV|School|TeamsUmzug/3.0')
-            $req.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$auth.AccessToken)
+            $req.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$token)
             $null=$req.Headers.TryAddWithoutValidation('Accept','application/json;odata=nometadata')
             if($Body -is [byte[]]){$req.Content=[Net.Http.ByteArrayContent]::new($Body)}
             elseif($null -ne $Body){

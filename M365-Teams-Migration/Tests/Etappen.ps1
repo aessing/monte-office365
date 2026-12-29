@@ -53,4 +53,37 @@ Test-Block {Get-GraphToken} 'Anmeldung'
 $teacher.wrong=$false
 $teacher.wrongTenant=$true
 Test-Block {Get-GraphToken} 'Anmeldung'
-Write-Host 'Lehrkraft je Kurs, Sitzungswechsel und Kanalverbund geprüft.'
+$teacher.wrongTenant=$false
+$teacher|Add-Member ScriptMethod ExecuteAsync {
+    [Threading.Tasks.Task]::FromResult([object]@{Account=@{Username=$this.chosen};TenantId=$null;AccessToken='offline'})
+} -Force
+Test-Block {Get-GraphToken} 'Anmeldung'
+
+$TenantId='aaaaaaaa-1111-4444-8111-aaaaaaaaaaaa'
+$app=[pscustomobject]@{tenant='';scope='';result=@{TenantId=$null;AccessToken='offline'}}
+$app|Add-Member ScriptMethod AcquireTokenForClient {param($scopes)
+    $this.scope=$scopes[0]
+    $this
+}
+$app|Add-Member ScriptMethod WithTenantId {param($id)
+    $this.tenant=$id
+    $this
+}
+$app|Add-Member ScriptMethod ExecuteAsync {
+    [Threading.Tasks.Task]::FromResult([object]$this.result)
+}
+$session=@{app=$app}
+Assert-Condition ((Get-GraphToken) -ceq 'offline') 'App-Token ohne Mandanten-ID muss verwendbar sein.'
+Assert-Condition ($app.tenant -eq $TenantId -and $app.scope -ceq 'https://graph.microsoft.com/.default') 'App-Anfrage muss an den Mandanten und Graph gebunden sein.'
+$sharePointScope='https://schule.sharepoint.com/.default'
+Assert-Condition ((Get-AppToken $sharePointScope) -ceq 'offline' -and $app.scope -ceq $sharePointScope -and $app.tenant -eq $TenantId) 'SharePoint-Anfrage muss an den Mandanten und die Website gebunden sein.'
+$app.result.TenantId=$TenantId
+Assert-Condition ((Get-GraphToken) -ceq 'offline') 'App-Token mit passender Mandanten-ID muss verwendbar sein.'
+$app.result.TenantId='bbbbbbbb-1111-4444-8111-bbbbbbbbbbbb'
+Test-Block {Get-GraphToken} 'Anmeldung'
+Test-Block {Get-AppToken $sharePointScope} 'Falscher Mandant'
+$app.result.TenantId=$null
+$app.result.AccessToken=''
+Test-Block {Get-AppToken $sharePointScope} 'Zugriffstoken fehlt'
+
+Write-Host 'Lehrkraft je Kurs, Sitzungswechsel, App-Anmeldung und Kanalverbund geprüft.'

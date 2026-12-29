@@ -107,6 +107,14 @@ function Start-Authentication {
         $session.public=[Microsoft.Identity.Client.PublicClientApplicationBuilder]::Create("$NotesClientId").WithAuthority($authority).WithRedirectUri('http://localhost').Build()
     }
 }
+function Get-AppToken([string]$Scope) {
+    # MSAL kann bei App-Anmeldungen die Mandanten-ID im Ergebnis auslassen.
+    $request=$session.app.AcquireTokenForClient([string[]]@($Scope)).WithTenantId("$TenantId")
+    $auth=$request.ExecuteAsync().GetAwaiter().GetResult()
+    Assert-Condition (!$auth.TenantId -or $auth.TenantId -eq "$TenantId") 'Falscher Mandant.'
+    Assert-Condition ($auth.AccessToken) 'Zugriffstoken fehlt.'
+    $auth.AccessToken
+}
 function Get-GraphToken {
     try {
         if($session.grading){
@@ -136,7 +144,7 @@ function Get-GraphToken {
                 $session.account=$auth.Account
             }
         } else {
-            $auth=$session.app.AcquireTokenForClient([string[]]@('https://graph.microsoft.com/.default')).ExecuteAsync().GetAwaiter().GetResult()
+            return Get-AppToken 'https://graph.microsoft.com/.default'
         }
         if($auth.TenantId -ne "$TenantId"){throw 'Falscher Mandant'}
         $auth.AccessToken
