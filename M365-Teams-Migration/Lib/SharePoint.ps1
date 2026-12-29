@@ -143,9 +143,9 @@ function Get-SPAssociations($SiteUrl){
     $key="groups/$SiteUrl"
     if(!$cache.objects[$key]){
         $groups=@{}
-        foreach($role in 'Owners','Members','Visitors'){
-            $r=Invoke-SP $SiteUrl "/web/associated$($role)group?`$select=Id,Title,LoginName"
-            if($r.Id){$groups[$role]=$r}
+        foreach($role in 'Owner','Member','Visitor'){
+            $r=Invoke-SP $SiteUrl "/web/associated${role}Group?`$select=Id,Title,LoginName"
+            if($r.Id){$groups["${role}s"]=$r}
         }
         $cache.objects[$key]=$groups
     }

@@ -647,9 +647,9 @@ function Invoke-SP {
             if($Mode -eq 'Export'){return @{GetUserEffectivePermissions=$result}}
             return $result
         }
-        '/associated(Owners|Members|Visitors)group' {
-            $title=$Matches[1]
-            return @{Id=(@{Owners=4;Members=5;Visitors=6})[$title];Title=$title}
+        '^/web/associated(Owner|Member|Visitor)Group\?' {
+            $role=$Matches[1]
+            return @{Id=(@{Owner=4;Member=5;Visitor=6})[$role];Title="${role}s"}
         }
         '^/web/sitegroups\(17\)\?' {return $groupMeta}
         '^/web/sitegroups\?' {
