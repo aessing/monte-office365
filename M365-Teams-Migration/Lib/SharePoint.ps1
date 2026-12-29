@@ -197,8 +197,23 @@ function Read-SPAccess($Ref,[switch]$ClassTemplate){
     }
     $details
 }
+function Get-SPUserLogin($SiteUrl,$UserId){
+    if($UserId -notmatch '^[1-9][0-9]*$'){return}
+    $key="login/$SiteUrl/$UserId"
+    if(!$cache.objects.ContainsKey($key)){
+        $user=Invoke-SP $SiteUrl "/web/siteusers/getbyid($UserId)?`$select=LoginName"
+        $cache.objects[$key]=$user.LoginName
+    }
+    $cache.objects[$key]
+}
 function Get-SPItemInfo($Ref){
-    Invoke-SP $Ref.site "$($Ref.route)?`$select=Author/LoginName,Editor/LoginName,Created,Modified&`$expand=Author,Editor"
+    $item=Invoke-SP $Ref.site "$($Ref.route)?`$select=AuthorId,EditorId,Created,Modified"
+    [ordered]@{
+        Author=@{LoginName=Get-SPUserLogin $Ref.site $item.AuthorId}
+        Editor=@{LoginName=Get-SPUserLogin $Ref.site $item.EditorId}
+        Created=$item.Created
+        Modified=$item.Modified
+    }
 }
 function Get-SPSourceItem($DriveId,$Entry,[switch]$ClassTemplate){
     $ref=Get-SPRef $DriveId $Entry.info.id

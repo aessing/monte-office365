@@ -46,8 +46,7 @@ function Get-ListData($Site,$List,$Route){
             foreach($userRef in $record.fields["$($col.name)LookupId"]){
                 if(!$userRef -or $data.users[[string]$userRef]){continue}
                 if($userRef -notmatch '^[1-9][0-9]*$'){continue}
-                $u=Invoke-SP $ref.site "/web/siteusers/getbyid($userRef)?`$select=LoginName"
-                $data.users[[string]$userRef]=Find-SPAccount $u.LoginName 'Listenfeld'
+                $data.users[[string]$userRef]=Find-SPAccount (Get-SPUserLogin $ref.site $userRef) 'Listenfeld'
             }
         }
     }

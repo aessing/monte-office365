@@ -715,12 +715,13 @@ function Invoke-SP {
         'AttachmentFiles/add' {if($Body[1] -ne 8){throw 'attachment'};return}
         'AttachmentFiles$' {return @{value=@(@{FileName='Test.pdf'})}}
         'HasUniqueRoleAssignments' {return @{HasUniqueRoleAssignments=[bool](($specific -and $state) -or $material)}}
-        'Author/LoginName' {
+        '^/web/siteusers/getbyid\(22\)\?\$select=LoginName$' {return @{LoginName=$login}}
+        '\?\$select=AuthorId,EditorId,Created,Modified$' {
             $modified='2024-02-01T10:00:00Z'
             if($env:FIXTURE_BAD_METADATA -and $Route -match '/items\(3\)' -and !(Get-Step "restore-meta/$($batch.repairId)/main/doc")){
                 $modified=if($env:FIXTURE_CHANGED_METADATA){'2002-02-01T10:00:00Z'}else{'2001-02-01T10:00:00Z'}
             }
-            return @{Author=@{LoginName=$login};Editor=@{LoginName=$login};Created='2023-02-01T10:00:00Z';Modified=$modified}
+            return @{AuthorId=22;EditorId=22;Created='2023-02-01T10:00:00Z';Modified=$modified}
         }
         'ValidateUpdateListItem' {
             if($Mode -eq 'Repair'){

@@ -133,7 +133,8 @@ function Invoke-SP($SiteUrl,$Route,$Method='GET',$Body){
         }
         '/ensureuser' {return @{Id=3;LoginName=$Body.logonName}}
         '/ValidateUpdateListItem' {return @{value=$Body.formValues}}
-        'Author/LoginName' {return @{Author=@{LoginName='i:0#.f|membership|person1@neu.example'};Editor=@{LoginName='i:0#.f|membership|person2@neu.example'};Created=$start;Modified=$stamp}}
+        '^/web/siteusers/getbyid\((1|2)\)\?\$select=LoginName$' {return @{LoginName="i:0#.f|membership|person$($Matches[1])@neu.example"}}
+        '\?\$select=AuthorId,EditorId,Created,Modified$' {return @{AuthorId=1;EditorId=2;Created=$start;Modified=$stamp}}
     }
     throw "Unbekannte Route $Route"
 }
