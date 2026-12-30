@@ -16,11 +16,50 @@ function Get-TeamDirectory($Id,[string]$BaseDir=$batchRoot){
     Assert-Condition (!([IO.DirectoryInfo]$parent).LinkTarget -and !([IO.DirectoryInfo]$folder).LinkTarget) 'Verknüpfte Arbeitsordner werden nicht verarbeitet.'
     $folder
 }
+function Set-SourceAccountExclusions($Data,[string[]]$Excluded){
+    Assert-Condition ($Data.team.specialization -eq 'none' -and $Data.team.visibility -eq 'private' -and
+        !$Data.incoming.Count -and !@($Data.channels|Where-Object {$_.info.membershipType -ne 'standard'}).Count) 'Kontenausschlüsse sind für private Standardteams mit Standardkanälen verfügbar.'
+    $departed=@($Data.people|Where-Object {$_.id -in $Excluded})
+    Assert-Condition ($departed.Count -eq $Excluded.Count) 'Ausgeschlossene Quellkonten fehlen im Export.'
+    foreach($person in $departed){
+        Assert-Condition ($person.usage.Count -and !@($person.usage|Where-Object {$_ -notin 'Team','Beitrag'}).Count) 'Ein ausgeschlossenes Konto wird auch für andere Inhalte oder Rechte benötigt.'
+    }
+    $members=@($Data.members|Where-Object {$_.userId -notin $Excluded})
+    Assert-Condition (@($members|Where-Object {$_.roles -contains 'owner'}).Count -gt 0) 'Nach dem Ausschluss muss mindestens ein Teambesitzer übrig bleiben.'
+    $Data.members=$members
+    $Data.people=@($Data.people|Where-Object {$_.id -notin $Excluded})
+    $archived=0
+    foreach($channel in $Data.channels){
+        $before=@(Get-Posts $channel).Count
+        $channel.members=@($channel.members|Where-Object {$_.userId -notin $Excluded})
+        $channel.allMembers=@($channel.allMembers|Where-Object {$_.userId -notin $Excluded})
+        foreach($thread in $channel.history){
+            if($thread.info.from.user.id -in $Excluded){$thread.archiveOnly=$true}
+            foreach($reply in $thread.replies){
+                if($reply.info.from.user.id -in $Excluded){$reply.archiveOnly=$true}
+            }
+        }
+        $archived+=$before-@(Get-Posts $channel).Count
+    }
+    $scopes=@(
+        $Data.sites
+        foreach($library in $Data.storage){$library.sp;foreach($entry in $library.entries){$entry.sp}}
+        foreach($book in $Data.notes){foreach($section in Get-SourceSections $book.tree (Get-BookKey $book)){$section.part.access}}
+    )
+    foreach($scope in $scopes){
+        if($scope.effective -is [Collections.IDictionary]){
+            foreach($id in $Excluded){$null=$scope.effective.Remove($id)}
+            Assert-Condition $scope.effective.Count 'Nach einem Kontenausschluss fehlt der Vergleich für die effektiven Rechte.'
+        }
+    }
+    $Data.issues=@($Data.issues)+[ordered]@{level='Hinweis';area='Kontenausschlüsse';object=$Data.sourceTeam;message="Ausgeschlossene Quellkonten: $($Excluded.Count). Zusätzliche Nachrichten im Archiv: $archived."}
+}
 function Read-TeamData($Item,[string]$BaseDir=$batchRoot){
     $file=Join-Path (Get-TeamDirectory $Item.id $BaseDir) 'snapshot.json'
     Assert-Condition ([IO.File]::Exists($file) -and !([IO.FileInfo]$file).LinkTarget -and (Get-Digest $file) -ceq $Item.hash) "Snapshot fehlt oder wurde verändert ($($Item.id))."
     $d=Read-Data $file
     Assert-Condition ($d.sourceTeam -eq $Item.id -and $d.sourceTenant -eq $Item.tenant -and $d.completeRead -and $d.exportId -eq $Item.exportId) 'Snapshot und Serienmanifest weichen ab oder der Export ist unvollständig.'
+    if($batch.excluded.Count){Set-SourceAccountExclusions $d $batch.excluded}
     $d
 }
 function Get-SelectedTeams($Items){

@@ -6,6 +6,7 @@
     QuellTeams   = @()    # Vor Export die gewünschten Quell-Team-GUIDs eintragen.
     AlleTeams    = $false # Nur bewusst für den vollständigen Quelltenant aktivieren.
     Auswahl      = @()    # Optional Teilmenge für Plan, Import und Folgeschritte.
+    AusgeschlosseneQuellkonten = @() # Bestätigte Quell-IDs für ein privates Standardteam.
     Zielvorgaben = ''     # Optional Pfad zu Ziele.json.
     Quelle = @{
         TenantId        = ''

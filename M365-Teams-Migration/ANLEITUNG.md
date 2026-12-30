@@ -77,6 +77,7 @@ Bearbeite die Kopie in der geschützten Ablage. `-Vorschau` zeigt nur die ausgew
 | `QuellTeams` | Array der gewünschten Quell-Team-GUIDs. Zum Beispiel `@('aaaaaaaa-1111-4444-8111-aaaaaaaaaaaa')`. |
 | `AlleTeams` | Für den Pilot auf `$false` lassen. Bei `$true` muss `QuellTeams` leer sein. |
 | `Auswahl` | Optional eine Teilmenge der bereits exportierten Quell-IDs für Prüfung, Plan, Import und Folgeschritte. Leeres Array verarbeitet alle exportierten Teams. |
+| `AusgeschlosseneQuellkonten` | Bewusst ausgeschlossene Quell-IDs für ein privates Standardteam mit Standardkanälen. Die Ziel-UPNs dieser Konten bleiben leer. |
 | `Zielvorgaben` | Optionaler Pfad zu einer JSON-Datei für eindeutige eigene Zielnamen oder vorab angelegte leere Teams. |
 | `PortablePfx` | Bei einem fehlenden macOS-Schlüsselbund auf `$true` setzen. Verwende eine kennwortgeschützte RSA-PFX wie in [TECHNIK.md](TECHNIK.md) beschrieben. |
 | `SharePoint`, `Metadaten`, `Website`, `Notizbuecher` | Die Vorlage aktiviert den umfassenden Modus. Die ersten drei Schalter gehören zusammen. |
@@ -115,6 +116,8 @@ Der Export liest die Quelle. Mit `Quellvergleich` prüft das Skript am Ende jede
 - Unter `Dateirechte` stehen die Quelldaten zu Websitezugriffen, Dokumentbibliotheken, Dateien und Notizabschnitten. Bei OneNote zeigen die Zeilen mit „Wirksame Rechte“ die erfassten Konten mit Lesezugriff und gegebenenfalls das Recht zum Bearbeiten. Für den Vergleich verwendet das Skript die vollständigen ermittelten Rechte. Gruppen und individuelle Rechte können neben den Rollen in Teams bestehen. Prüfe jede Abweichung vor dem Import.
 - Jede Quell-ID erscheint im Kontenblatt pro Serie einmal. Eine Person kann in mehreren Teams unterschiedliche Rollen haben. Die anderen Blätter dienen dir zur Kontrolle. Die eigentlichen Rechte liest der Import aus den geprüften Quelldaten.
 - Verwende keine Formeln. Ändere keine Objekt-IDs, kein Dateiformat und keine Spalten. Speichere und schließe die Mappe.
+
+Falls ein Konto im Ziel entfällt, kannst du bei einem privaten Standardteam mit Standardkanälen seine Quell-ID aus Spalte E in `AusgeschlosseneQuellkonten` eintragen. Lass für dieses Konto Spalte C leer. Die Ausnahme gilt für Teammitglieder und Beitragsautoren. Mindestens ein zugeordneter Teambesitzer muss übrig bleiben. Beiträge und davon abhängige Antworten bleiben im ursprünglichen Archiv. Prüfe die aufgeführten Ausschlüsse im Planbericht vor dem Import.
 
 ```powershell
 ./Start.ps1 -Auftrag $auftragPfad -Schritt Check

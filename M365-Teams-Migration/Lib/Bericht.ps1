@@ -452,6 +452,11 @@ function Write-BatchReport([string]$Failure){
         }
     }
     if($Mode -eq 'NotebookPlan' -and $batch.notebookHash){Add-NotebookProposals $html}
+    if($batch.excluded.Count -and $Mode -in 'Check','Plan'){
+        $null=$html.Append('<h2>Ausgeschlossene Quellkonten</h2><p>Diese Konten werden im Ziel nicht zugeordnet. Ihre Beiträge bleiben im ursprünglichen Archiv.</p><ul>')
+        foreach($id in $batch.excluded){$null=$html.Append("<li><code>$(ConvertTo-SafeText $id)</code></li>")}
+        $null=$html.Append('</ul>')
+    }
     if($Mode -eq 'Plan' -and $batch.plan.users.Count){
         $null=$html.Append('<h2>Identitäten vor der Freigabe prüfen</h2><table><tr><th>Quelle</th><th>Ziel</th><th>Objekt-ID</th></tr>')
         foreach($u in $batch.plan.users){

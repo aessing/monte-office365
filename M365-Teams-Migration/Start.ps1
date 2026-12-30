@@ -93,6 +93,9 @@ $path=if($Ordner){$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathF
 if(!$path){throw 'Kein Arbeitsordner angegeben.'}
 $params=@{Mode=$Schritt;Path=$path;Style=$config.Farbschema ?? 'Auto';WaitMinutes=$config.WartezeitMinuten ?? 20}
 if($Fortsetzen){$params.Resume=$true}
+if($config.AusgeschlosseneQuellkonten.Count -and $Schritt -notin 'Inventory','Demo','Export','Archive','Status'){
+    $params.ExcludedSourceAccounts=$config.AusgeschlosseneQuellkonten
+}
 if($Schritt -eq 'Finalize' -or ($Schritt -eq 'Verify' -and $config.NurGruen)){$params.RequireGreen=$true}
 $isSource=$Schritt -in 'Inventory','Export'
 $isDestination=$Schritt -notin $local -and !$isSource

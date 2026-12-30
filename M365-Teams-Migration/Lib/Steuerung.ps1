@@ -1,4 +1,9 @@
 function Invoke-Batch {
+    if($ExcludedSourceAccounts.Count){
+        Assert-Condition ($Mode -in 'Check','Plan','Prepare','Import','Verify','NotebookPlan','Notebooks','Pages','RepairPlan','Repair','Finalize' -and !$PreviousPath) 'Kontenausschlüsse sind für diesen Schritt nicht verfügbar.'
+        $batch.excluded=@($ExcludedSourceAccounts | ForEach-Object ToString | Sort-Object -Unique)
+        Assert-Condition ($batch.excluded.Count -eq $ExcludedSourceAccounts.Count) 'Doppelte ausgeschlossene Quell-ID.'
+    }
     Assert-Condition (!$CheckSourceChanges -or $Mode -eq 'Export') 'Der Quellvergleich läuft ausschließlich im Export.'
     Assert-Condition (!$CheckEffectiveAccess -or $Mode -eq 'Export') 'Die Prüfung wirksamer Rechte wird beim Export festgelegt.'
     Assert-Condition (!$RequireGreen -or $Mode -in 'Verify','Finalize') 'Der strikte Vergleich ist nur in Verify und Finalize möglich.'
@@ -31,6 +36,9 @@ function Invoke-Batch {
     $batch.prefill=@{}
     if($Mode -eq 'Compare'){Compare-Series $set;return}
     $items=@(Get-SelectedTeams $set.teams)
+    if($batch.excluded.Count){
+        Assert-Condition ($items.Count -eq 1 -and !@($batch.excluded|Where-Object {$_ -notin $items[0].ids}).Count) 'Kontenausschlüsse müssen zum ausgewählten Team gehören.'
+    }
     $ui.full=$items.Count
     if($Mode -ne 'Check'){
         Assert-Condition (!$set.demo) 'Beispieldaten sind für alle Online-Aktionen gesperrt.'
@@ -38,9 +46,13 @@ function Invoke-Batch {
     }
     if($Mode -ne 'Archive'){
         Assert-Condition ([IO.File]::Exists($mappingFile) -and !([IO.FileInfo]$mappingFile).LinkTarget) 'Berechtigungen.xlsx fehlt oder ist verknüpft.'
-        $batch.mapping=Read-Workbook $set $mappingFile -Partial:($items.Count -lt $set.teams.Count)
+        $batch.mapping=Read-Workbook $set $mappingFile -Partial:($items.Count -lt $set.teams.Count) -Excluded $batch.excluded
         $selected=@{}
-        foreach($it in $items){foreach($id in $it.ids){$selected[$id]=$true;Assert-Condition $batch.mapping[$id] 'Ziel-UPN in der ausgewählten Gruppe fehlt.'}}
+        foreach($it in $items){foreach($id in $it.ids){
+            if($id -in $batch.excluded){continue}
+            $selected[$id]=$true
+            Assert-Condition $batch.mapping[$id] 'Ziel-UPN in der ausgewählten Gruppe fehlt.'
+        }}
         $batch.selected=@($set.people|Where-Object {$selected[$_.id]})
         $batch.people=$batch.selected.Count
         Assert-Condition ($batch.people -eq $selected.Count) 'Kontenbestand stimmt nicht überein.'
@@ -208,6 +220,7 @@ function New-BatchPlan($Set,$Items){
     }
     Assert-Condition (!$batch.failed) 'Kein freigabefähiger Plan. Korrigiere zuerst alle Fehler.'
     $plan=[ordered]@{version=2;source=$set.sourceTenant;tenant="$TenantId";client="$ClientId";manifest=$batch.hash;options=$opts;teams=$planItems.ToArray();users=@(Get-PlanUsers)}
+    if($batch.excluded.Count){$plan.excludedAccounts=$batch.excluded}
     if($delta){$plan.delta=$delta}
     $payload=ConvertTo-Data $plan
     $batch.planId=Get-Fingerprint $payload
@@ -220,6 +233,7 @@ function Read-ApprovedPlan($Set,$Items){
     $file=Join-Path $batchRoot "Plan-$($ApprovedPlan.ToUpperInvariant()).json"
     Assert-Condition ([IO.File]::Exists($file) -and !([IO.FileInfo]$file).LinkTarget -and (Get-Digest $file) -eq $ApprovedPlan) 'Plan fehlt oder ist verändert.'
     $pl=Read-Data $file
+    Assert-Condition ((($pl.excludedAccounts|Sort-Object)-join '|') -ceq ($batch.excluded -join '|')) 'Kontenausschlüsse weichen vom geprüften Plan ab.'
     Assert-Condition ($pl.tenant -eq "$TenantId" -and $pl.client -eq "$ClientId" -and $pl.source -eq $Set.sourceTenant -and $pl.manifest -eq $batch.hash) 'Zieltenant, Quelltenant, App oder Export-ID stimmen nicht.'
     Assert-Condition ((($pl.teams.source|Sort-Object)-join '|') -ceq (($Items.id|Sort-Object)-join '|')) 'Teamauswahl weicht vom geprüften Plan ab.'
     Assert-Condition ($pl.users.Count -eq $batch.selected.Count) 'Kontenzahl weicht ab.'

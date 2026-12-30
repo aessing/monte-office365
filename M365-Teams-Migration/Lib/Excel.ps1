@@ -123,7 +123,7 @@ function New-Workbook($Data,[string]$File){
         }
     }finally{$dest.Dispose();$src.Dispose()}
 }
-function Read-Workbook($Data,[string]$File,[switch]$Partial) {
+function Read-Workbook($Data,[string]$File,[switch]$Partial,[string[]]$Excluded) {
     $book=[IO.Compression.ZipFile]::OpenRead($File)
     try {
         $sheet=(Read-ZipXml $book 'xl/workbook.xml').DocumentElement.sheets.sheet | Where-Object name -eq 'Konten'
@@ -166,6 +166,11 @@ function Read-Workbook($Data,[string]$File,[switch]$Partial) {
                 Assert-Condition ($cells[[string][char](65+$i)] -ceq [string]$want[$i]) "Unveränderliche Daten in Zeile $($line.r) stimmen nicht mit dem Export überein."
             }
             $upn=([string]$cells.C).Trim()
+            if($key -in $Excluded){
+                Assert-Condition (!$upn) "Ausgeschlossenes Quellkonto: C$($line.r) muss leer sein."
+                $map[$key]=''
+                continue
+            }
             if(!$upn -and $Partial){$map[$key]='';continue}
             Assert-Condition ($upn -match '^[^\s@/\\?*<>"=:;,]{1,128}@[a-z0-9][a-z0-9.-]*\.[a-z0-9-]+$') "Ziel-UPN fehlt oder ist ungültig in C$($line.r)."
             Assert-Condition (!$used.ContainsKey($upn)) "Doppelter Ziel-UPN in C$($line.r)."

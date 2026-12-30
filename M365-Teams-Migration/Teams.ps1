@@ -16,7 +16,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('Demo','Inventory','Export','Check','Plan','Prepare','Import','Verify','Archive','NotebookPlan','Notebooks','Publish','Work','Grades','Release','PrivateDrafts','WorkCopies','Pages','RepairPlan','Repair','Finalize','Compare','Delta','Status')]
     [string]$Mode,
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Path,
-    [guid]$TenantId, [guid]$ClientId, [guid[]]$TeamIds,
+    [guid]$TenantId, [guid]$ClientId, [guid[]]$TeamIds, [guid[]]$ExcludedSourceAccounts,
     [switch]$AllTeams,[string]$Destinations,
     [switch]$PromptForSecret,
     [string]$CertificatePath, [securestring]$CertificatePassword, [switch]$PortablePfx,

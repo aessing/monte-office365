@@ -86,4 +86,27 @@ $app.result.TenantId=$null
 $app.result.AccessToken=''
 Test-Block {Get-AppToken $sharePointScope} 'Zugriffstoken fehlt'
 
-Write-Host 'Lehrkraft je Kurs, Sitzungswechsel, App-Anmeldung und Kanalverbund geprüft.'
+foreach($lib in 'Serie','Verlauf'){. "$PSScriptRoot/../Lib/$lib.ps1"}
+$when='2025-03-05T10:14:30Z'
+$remaining=@{id='remaining';usage=@('Team')}
+$owner=@{id='owner';usage=@('Team')}
+$author=@{id='author';usage=@('Beitrag')}
+$oldThread=@{info=@{id='1';createdDateTime=$when;from=@{user=@{id='author'}}};replies=@(@{info=@{id='2';createdDateTime=$when;from=@{user=@{id='remaining'}}}})}
+$otherThread=@{info=@{id='3';createdDateTime=$when;from=@{user=@{id='remaining'}}};replies=@(@{info=@{id='4';createdDateTime=$when;from=@{user=@{id='author'}}}})}
+$members=@(@{userId='remaining';roles=@('owner')},@{userId='owner';roles=@('owner')})
+$team=@{
+    sourceTeam='test';team=@{specialization='none';visibility='private'};people=@($remaining,$owner,$author);members=$members
+    channels=@(@{info=@{id='main';membershipType='standard'};members=$members;history=@($oldThread,$otherThread)})
+    sites=@(@{effective=@{remaining=@{};owner=@{}}});issues=@()
+}
+Test-Block {Set-SourceAccountExclusions $team @('remaining','owner')} 'Teambesitzer'
+$owner.usage+=@('Dateiautor')
+Test-Block {Set-SourceAccountExclusions $team @('owner','author')} 'andere Inhalte'
+$owner.usage=@('Team')
+Set-SourceAccountExclusions $team @('owner','author')
+$posts=@(Get-Posts $team.channels[0])
+Assert-Condition ($team.members.Count -eq 1 -and $team.members[0].userId -eq 'remaining' -and $team.people.Count -eq 1 -and
+    $team.channels[0].members.Count -eq 1 -and $team.sites[0].effective.Count -eq 1) 'Ausgeschlossene Konten wirken noch auf Zielrechte.'
+Assert-Condition ($posts.Count -eq 1 -and $posts[0].entry.info.id -eq '3' -and $team.issues[0].message -match 'Archiv: 3\.') 'Beiträge mit ausgeschlossenen Autoren werden falsch übernommen.'
+
+Write-Host 'Lehrkraft je Kurs, App-Anmeldung, Kanalverbund und Kontenausschlüsse geprüft.'
